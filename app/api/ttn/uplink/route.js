@@ -21,9 +21,10 @@ export async function POST(request) {
     );
 
     const supplied = Buffer.from(
-      auth.startsWith("Basic ") 
-        ? auth.slice(6) 
-        : ""
+      auth.startsWith("Basic ")
+        ? auth.slice(6)
+        : "",
+      "base64"
     );
 
     if (
