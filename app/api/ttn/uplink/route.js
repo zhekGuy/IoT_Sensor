@@ -1,10 +1,10 @@
-
 import { neon } from "@neondatabase/serverless";
 import { timingSafeEqual } from "node:crypto";
 
+export const runtime = "nodejs";
+
 export async function POST(request) {
   try {
-    // Check TTN webhook authentication
     const auth = request.headers.get("authorization") || "";
     const expectedUser = process.env.TTN_WEBHOOK_USERNAME;
     const expectedPass = process.env.TTN_WEBHOOK_PASSWORD;
@@ -16,14 +16,9 @@ export async function POST(request) {
       );
     }
 
-    const expected = Buffer.from(
-      `${expectedUser}:${expectedPass}`
-    );
-
+    const expected = Buffer.from(`${expectedUser}:${expectedPass}`);
     const supplied = Buffer.from(
-      auth.startsWith("Basic ")
-        ? auth.slice(6)
-        : "",
+      auth.startsWith("Basic ") ? auth.slice(6) : "",
       "base64"
     );
 
@@ -37,14 +32,9 @@ export async function POST(request) {
       );
     }
 
-    // Read decoded TTN message
     const body = await request.json();
-
-    const deviceId =
-      body.end_device_ids?.device_id;
-
-    const data =
-      body.uplink_message?.decoded_payload;
+    const deviceId = body.end_device_ids?.device_id;
+    const data = body.uplink_message?.decoded_payload;
 
     if (!deviceId || !data) {
       return Response.json(
@@ -53,10 +43,8 @@ export async function POST(request) {
       );
     }
 
-    // Connect to Neon
     const sql = neon(process.env.DATABASE_URL);
 
-    // Store sensor readings
     await sql`
       INSERT INTO sensor_readings
       (device_id, temperature, humidity, battery, received_at)
