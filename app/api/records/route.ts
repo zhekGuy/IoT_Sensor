@@ -37,10 +37,14 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "1-100 records expected" }, { status: 400 });
   }
 
-  for (const r of records) {
+    for (const r of records) {
     const t = (r as any)?.recorded_at;
     if (typeof t !== "string" || Number.isNaN(Date.parse(t))) {
       return NextResponse.json({ error: "invalid recorded_at" }, { status: 400 });
+    }
+    const s = (r as any)?.station_id;
+    if (s !== undefined && !validStation(s)) {
+      return NextResponse.json({ error: "invalid station_id" }, { status: 400 });
     }
   }
 
@@ -48,16 +52,17 @@ export async function POST(req: Request) {
     await sql.transaction(
       records.map((r: any) => sql`
         INSERT INTO sensor_records
-          (recorded_at, car, motorcycle, bus, truck, bicycle,
+          (station_id, recorded_at, car, motorcycle, bus, truck, bicycle,
            temp, humid, wind_avg, wind_max, wind_dir, dba,
            sensor_value, status_code, status)
         VALUES
-          (${r.recorded_at}, ${num(r.car)}, ${num(r.motorcycle)}, ${num(r.bus)},
+          (${r.station_id ?? "station_001"}, ${r.recorded_at},
+           ${num(r.car)}, ${num(r.motorcycle)}, ${num(r.bus)},
            ${num(r.truck)}, ${num(r.bicycle)},
            ${num(r.temp)}, ${num(r.humid)}, ${num(r.wind_avg)},
            ${num(r.wind_max)}, ${num(r.wind_dir)}, ${num(r.dba)},
            ${num(r.sensor_value)}, ${num(r.status_code)}, ${str(r.status)})
-        ON CONFLICT (recorded_at) DO NOTHING
+        ON CONFLICT (station_id, recorded_at) DO NOTHING
       `)
     );
   } catch (err) {
