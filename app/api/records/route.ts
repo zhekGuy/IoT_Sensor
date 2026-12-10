@@ -9,6 +9,9 @@ const num = (v: unknown) =>
   typeof v === "number" && Number.isFinite(v) ? v : null;
 const str = (v: unknown) => (typeof v === "string" ? v : null);
 
+const validStation = (v: unknown) =>
+  typeof v === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(v);
+
 function authorised(req: Request) {
   const expected = process.env.API_KEY ?? "";
   const got = (req.headers.get("authorization") ?? "").replace(/^Bearer /, "");
