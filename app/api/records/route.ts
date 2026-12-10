@@ -1,0 +1,66 @@
+import { neon } from "@neondatabase/serverless";
+import { timingSafeEqual } from "crypto";
+import { NextResponse } from "next/server";
+
+export const runtime = "nodejs";
+const sql = neon(process.env.DATABASE_URL!);
+
+const num = (v: unknown) =>
+  typeof v === "number" && Number.isFinite(v) ? v : null;
+const str = (v: unknown) => (typeof v === "string" ? v : null);
+
+function authorised(req: Request) {
+  const expected = process.env.API_KEY ?? "";
+  const got = (req.headers.get("authorization") ?? "").replace(/^Bearer /, "");
+  const a = Buffer.from(got);
+  const b = Buffer.from(expected);
+  return expected.length > 0 && a.length === b.length && timingSafeEqual(a, b);
+}
+
+export async function POST(req: Request) {
+  if (!authorised(req)) {
+    return NextResponse.json({ error: "unauthorised" }, { status: 401 });
+  }
+
+  let body: unknown;
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: "invalid json" }, { status: 400 });
+  }
+
+  const records = Array.isArray(body) ? body : [body];
+  if (records.length === 0 || records.length > 100) {
+    return NextResponse.json({ error: "1-100 records expected" }, { status: 400 });
+  }
+
+  for (const r of records) {
+    const t = (r as any)?.recorded_at;
+    if (typeof t !== "string" || Number.isNaN(Date.parse(t))) {
+      return NextResponse.json({ error: "invalid recorded_at" }, { status: 400 });
+    }
+  }
+
+  try {
+    await sql.transaction(
+      records.map((r: any) => sql`
+        INSERT INTO sensor_records
+          (recorded_at, car, motorcycle, bus, truck, bicycle,
+           temp, humid, wind_avg, wind_max, wind_dir, dba,
+           sensor_value, status_code, status)
+        VALUES
+          (${r.recorded_at}, ${num(r.car)}, ${num(r.motorcycle)}, ${num(r.bus)},
+           ${num(r.truck)}, ${num(r.bicycle)},
+           ${num(r.temp)}, ${num(r.humid)}, ${num(r.wind_avg)},
+           ${num(r.wind_max)}, ${num(r.wind_dir)}, ${num(r.dba)},
+           ${num(r.sensor_value)}, ${num(r.status_code)}, ${str(r.status)})
+        ON CONFLICT (recorded_at) DO NOTHING
+      `)
+    );
+  } catch (err) {
+    console.error(err);
+    return NextResponse.json({ error: "database error" }, { status: 500 });
+  }
+
+  return NextResponse.json({ ok: true, received: records.length });
+}
