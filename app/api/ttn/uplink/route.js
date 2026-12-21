@@ -1,7 +1,16 @@
+// app/api/ttn/uplink/route.js
+// TTN uplink webhook -> Neon "sensor_records" table.
 import { neon } from "@neondatabase/serverless";
 import { timingSafeEqual } from "node:crypto";
 
 export const runtime = "nodejs";
+
+// The 30-byte payload carries no station ID, so it is derived from the TTN
+// device ID. TTN device IDs cannot contain "_", so map them here to match
+// STATION_ID on the Pi. Unlisted devices are stored under their TTN ID.
+const STATION_IDS = {
+  // "your-ttn-device-id": "station_001",
+};
 
 export async function POST(request) {
   try {
@@ -26,10 +35,7 @@ export async function POST(request) {
       supplied.length !== expected.length ||
       !timingSafeEqual(supplied, expected)
     ) {
-      return Response.json(
-        { error: "Unauthorized" },
-        { status: 401 }
-      );
+      return Response.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const body = await request.json();
@@ -43,35 +49,43 @@ export async function POST(request) {
       );
     }
 
+    const stationId = STATION_IDS[deviceId] ?? deviceId;
+
+    // The payload has no timestamp either: use the time TTN received it.
+    const recordedAt =
+      body.uplink_message.received_at ??
+      body.received_at ??
+      new Date().toISOString();
+
     const sql = neon(process.env.DATABASE_URL);
-    
+
     await sql`
-      INSERT INTO sound_readings
+      INSERT INTO sensor_records
       (
-        device_id,
-        sound_level_dBA,
-        encoded_value,
-        payload_hex,
-        payload_binary,
-        received_at
+        station_id, recorded_at,
+        car, motorcycle, bus, truck, bicycle,
+        temp, humid, wind_avg, wind_max, wind_dir, dba,
+        sensor_value, status_code, status
       )
       VALUES (
-        ${deviceId},
-        ${data.sound_level_dBA ?? null},
-        ${data.encoded_value ?? null},
-        ${data.payload_hex ?? null},
-        ${data.payload_binary ?? null},
-        ${body.received_at ?? new Date().toISOString()}
+        ${stationId}, ${recordedAt},
+        ${data.car ?? null}, ${data.motorcycle ?? null}, ${data.bus ?? null},
+        ${data.truck ?? null}, ${data.bicycle ?? null},
+        ${data.temp ?? null}, ${data.humid ?? null},
+        ${data.wind_avg ?? null}, ${data.wind_max ?? null},
+        ${data.wind_dir ?? null}, ${data.dba ?? null},
+        ${data.sensor_value ?? null}, ${data.status_code ?? null},
+        ${data.status ?? null}
       )
+      ON CONFLICT DO NOTHING
     `;
-    
+
     return Response.json({
       success: true,
-      message: "Sound data stored successfully",
-      device_id: deviceId,
-      sound_level_dBA: data.sound_level_dBA
+      message: "Sensor record stored successfully",
+      station_id: stationId,
+      recorded_at: recordedAt,
     });
-
   } catch (error) {
     console.error("TTN uplink error:", error);
 
