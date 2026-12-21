@@ -5,11 +5,10 @@ import { timingSafeEqual } from "node:crypto";
 
 export const runtime = "nodejs";
 
-// The 30-byte payload carries no station ID, so it is derived from the TTN
-// device ID. TTN device IDs cannot contain "_", so map them here to match
-// STATION_ID on the Pi. Unlisted devices are stored under their TTN ID.
+// Allowlist of TTN device IDs, mapped to station IDs (the payload carries
+// none). Uplinks from any device not listed here are ignored.
 const STATION_IDS = {
-  // "your-ttn-device-id": "station_001",
+  "your-ttn-device-id": "station_001", // replace with your Device ID
 };
 
 export async function POST(request) {
@@ -49,7 +48,12 @@ export async function POST(request) {
       );
     }
 
-    const stationId = STATION_IDS[deviceId] ?? deviceId;
+    const stationId = STATION_IDS[deviceId];
+
+    if (!stationId) {
+      // Not my device: acknowledge it, but store nothing
+      return Response.json({ success: true, ignored: deviceId });
+    }
 
     // The payload has no timestamp either: use the time TTN received it.
     const recordedAt =
@@ -64,17 +68,17 @@ export async function POST(request) {
       (
         station_id, recorded_at,
         car, motorcycle, bus, truck, bicycle,
-        temp, humid, wind_avg, wind_max, wind_dir, dba,
-        sensor_value, status_code, status
+        temp_c, humid_percent, wind_avg_ms, wind_max_ms, wind_dir_degree, noise_dba,
+        sensor_value_adc, status_code, status
       )
       VALUES (
         ${stationId}, ${recordedAt},
         ${data.car ?? null}, ${data.motorcycle ?? null}, ${data.bus ?? null},
         ${data.truck ?? null}, ${data.bicycle ?? null},
-        ${data.temp ?? null}, ${data.humid ?? null},
-        ${data.wind_avg ?? null}, ${data.wind_max ?? null},
-        ${data.wind_dir ?? null}, ${data.dba ?? null},
-        ${data.sensor_value ?? null}, ${data.status_code ?? null},
+        ${data.temp_c ?? null}, ${data.humid_percent ?? null},
+        ${data.wind_avg_ms ?? null}, ${data.wind_max_ms ?? null},
+        ${data.wind_dir_degree ?? null}, ${data.noise_dba ?? null},
+        ${data.sensor_value_adc ?? null}, ${data.status_code ?? null},
         ${data.status ?? null}
       )
       ON CONFLICT DO NOTHING
