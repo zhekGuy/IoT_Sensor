@@ -63,9 +63,9 @@ export async function POST(req: Request) {
           (${r.station_id ?? "station_001"}, ${r.recorded_at},
            ${num(r.car)}, ${num(r.motorcycle)}, ${num(r.bus)},
            ${num(r.truck)}, ${num(r.bicycle)},
-           ${num(r.temp)}, ${num(r.humid)}, ${num(r.wind_avg)},
-           ${num(r.wind_max)}, ${num(r.wind_dir)}, ${num(r.dba)},
-           ${num(r.sensor_value)}, ${num(r.status_code)}, ${str(r.status)})
+           ${num(r.temp_c)}, ${num(r.humid_percent)}, ${num(r.wind_avg_ms)},
+           ${num(r.wind_max_ms)}, ${num(r.wind_dir_degree)}, ${num(r.noise_dba)},
+           ${num(r.sensor_value_adc)}, ${num(r.status_code)}, ${str(r.status)})
         ON CONFLICT (station_id, recorded_at) DO NOTHING
       `)
     );
