@@ -44,23 +44,32 @@ export async function POST(request) {
     }
 
     const sql = neon(process.env.DATABASE_URL);
-
+    
     await sql`
-      INSERT INTO sensor_readings
-      (device_id, temperature, humidity, battery, received_at)
+      INSERT INTO sound_readings
+      (
+        device_id,
+        sound_level_dBA,
+        encoded_value,
+        payload_hex,
+        payload_binary,
+        received_at
+      )
       VALUES (
         ${deviceId},
-        ${data.temperature ?? null},
-        ${data.humidity ?? null},
-        ${data.battery ?? null},
+        ${data.sound_level_dBA ?? null},
+        ${data.encoded_value ?? null},
+        ${data.payload_hex ?? null},
+        ${data.payload_binary ?? null},
         ${body.received_at ?? new Date().toISOString()}
       )
     `;
-
+    
     return Response.json({
       success: true,
-      message: "Sensor data stored",
-      device_id: deviceId
+      message: "Sound data stored successfully",
+      device_id: deviceId,
+      sound_level_dBA: data.sound_level_dBA
     });
 
   } catch (error) {
