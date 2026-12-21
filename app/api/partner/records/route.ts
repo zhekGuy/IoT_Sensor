@@ -59,8 +59,8 @@ export async function GET(req: Request) {
     const sql = neon(dbUrl);
     const rows = await sql`
       SELECT id, station_id, recorded_at, car, motorcycle, bus, truck, bicycle,
-             temp, humid, wind_avg, wind_max, wind_dir, dba,
-             sensor_value, status_code, status
+             temp_c, humid_percent, wind_avg_ms, wind_max_ms, wind_dir_degree,
+             noise_dba, sensor_value_adc, status_code, status
       FROM sensor_records
       WHERE id > ${afterId}
         AND (${station}::text IS NULL OR station_id = ${station}::text)
