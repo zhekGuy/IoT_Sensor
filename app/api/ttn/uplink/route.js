@@ -8,7 +8,7 @@ export const runtime = "nodejs";
 // Allowlist of TTN device IDs, mapped to station IDs (the payload carries
 // none). Uplinks from any device not listed here are ignored.
 const STATION_IDS = {
-  "your-ttn-device-id": "station_001", // replace with your Device ID
+  "your-ttn-device-id": "station_001", 
 };
 
 export async function POST(request) {
