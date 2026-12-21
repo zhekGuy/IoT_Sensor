@@ -57,7 +57,7 @@ export async function POST(req: Request) {
       records.map((r: any) => sql`
         INSERT INTO sensor_records
           (station_id, recorded_at, car, motorcycle, bus, truck, bicycle,
-           temp_c, humid_percent, wind_avg_ms, wind_max_ms, wind_dir_dgree, noise_dba,
+           temp_c, humid_percent, wind_avg_ms, wind_max_ms, wind_dir_degree, noise_dba,
            sensor_value_adc, status_code, status)
         VALUES
           (${r.station_id ?? "station_001"}, ${r.recorded_at},
