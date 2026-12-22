@@ -7,24 +7,6 @@ export const dynamic = "force-dynamic";
 
 const noStore = { "Cache-Control": "no-store" };
 
-const metadata = {
-  units: {
-    car: "count",
-    motorcycle: "count",
-    bus: "count",
-    truck: "count",
-    bicycle: "count",
-    temp_c: "degC",
-    humid_percent: "%",
-    wind_avg_ms: "m/s",
-    wind_max_ms: "m/s",
-    wind_dir_degree: "degrees",
-    noise_dba: "dBA",
-    sensor_value_adc: "ADC (0-1023)",
-  },
-  update_interval_seconds: 60, // approximate: set by the ESP32 send rate
-};
-
 function authorised(req: Request) {
   const expected = process.env.PARTNER_API_KEY ?? "";
   const bearer = (req.headers.get("authorization") ?? "").replace(/^Bearer /, "");
@@ -97,23 +79,12 @@ export async function GET(req: Request) {
             AND (${station}::text IS NULL OR station_id = ${station}::text)
             AND (${since}::timestamptz IS NULL OR recorded_at >= ${since}::timestamptz)
           ORDER BY id
-          LIMIT ${limit + 1}
+          LIMIT ${limit}
         `;
 
-    const hasMore = !latest && rows.length > limit;
-    const data = (hasMore ? rows.slice(0, limit) : rows).map((r: any) => ({
-      ...r,
-      id: Number(r.id),
-    }));
-    // In latest mode rows are newest first, so report the highest id
-    const nextAfterId = data.length
-      ? Math.max(...data.map((r: any) => r.id))
-      : afterId;
+    const data = rows.map((r: any) => ({ ...r, id: Number(r.id) }));
 
-    return NextResponse.json(
-      { metadata, data, count: data.length, has_more: hasMore, next_after_id: nextAfterId },
-      { headers: noStore }
-    );
+    return NextResponse.json({ data }, { headers: noStore });
   } catch (err) {
     console.error(err);
     return NextResponse.json(
