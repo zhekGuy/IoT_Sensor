@@ -64,7 +64,7 @@ export async function POST(request) {
     const sql = neon(process.env.DATABASE_URL);
 
     await sql`
-      INSERT INTO sensor_records
+      INSERT INTO sensor_recordsv1
       (
         station_id, recorded_at,
         car, motorcycle, bus, truck, bicycle,
