@@ -65,7 +65,7 @@ export async function GET(req: Request) {
           SELECT id, station_id, recorded_at, car, motorcycle, bus, truck, bicycle,
                  temp_c, humid_percent, wind_avg_ms, wind_max_ms, wind_dir_degree,
                  noise_dba, sensor_value_adc, status_code, status
-          FROM sensor_records
+          FROM sensor_recordsv1
           WHERE (${station}::text IS NULL OR station_id = ${station}::text)
           ORDER BY recorded_at DESC, id DESC
           LIMIT ${limit}
@@ -74,7 +74,7 @@ export async function GET(req: Request) {
           SELECT id, station_id, recorded_at, car, motorcycle, bus, truck, bicycle,
                  temp_c, humid_percent, wind_avg_ms, wind_max_ms, wind_dir_degree,
                  noise_dba, sensor_value_adc, status_code, status
-          FROM sensor_records
+          FROM sensor_recordsv1
           WHERE id > ${afterId}
             AND (${station}::text IS NULL OR station_id = ${station}::text)
             AND (${since}::timestamptz IS NULL OR recorded_at >= ${since}::timestamptz)
